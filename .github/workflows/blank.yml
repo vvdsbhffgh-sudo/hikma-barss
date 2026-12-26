@@ -1,19 +1,19 @@
 name: Build Flutter APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -o hikma_liquid_bar.zip -d project_src
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -26,14 +26,18 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Build APK
+        run: |
+          PUBSPEC=$(find project_src -name "pubspec.yaml" | head -n 1)
+          APP_DIR=$(dirname "$PUBSPEC")
+          cd "$APP_DIR"
+          flutter pub get
+          flutter build apk --release
+          mkdir -p "$GITHUB_WORKSPACE/out_apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out_apk/hikma-bar-apk.apk"
 
-      - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: hikma-bar-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: out_apk/hikma-bar-apk.apk
